@@ -33,3 +33,12 @@ vim.keymap.set("n", "<leader>sS", builtin.resume, { desc = "Resume last telescop
 vim.keymap.set("n", "<leader>*", function()
   builtin.grep_string()
 end)
+
+require("telescope").setup({
+  extensions = {
+    ["ui-select"] = {
+      require("telescope.themes").get_dropdown({}),
+    },
+  },
+})
+require("telescope").load_extension("ui-select")

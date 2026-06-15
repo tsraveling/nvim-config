@@ -59,7 +59,9 @@ vim.keymap.set("n", "<leader>qa", function()
   local bufnr = vim.api.nvim_get_current_buf()
   local pos = vim.api.nvim_win_get_cursor(0)
   local lnum, col = pos[1], pos[2] + 1
-  local text = vim.api.nvim_buf_get_lines(bufnr, lnum - 1, lnum, false)[1] or ""
+  local line = vim.api.nvim_buf_get_lines(bufnr, lnum - 1, lnum, false)[1] or ""
+  local input = vim.fn.input("Note: ")
+  local text = input ~= "" and string.format("[[ %s ]]: %s", input, line) or line
   vim.fn.setqflist({
     { bufnr = bufnr, lnum = lnum, col = col, text = text },
   }, "a")

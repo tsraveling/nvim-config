@@ -7,6 +7,10 @@ local lines = {
   "*r* - operate on remote (eg yr*iw to yank in word somewhere else)",
   "*R* - operate on remote treesitter entity ",
   "<c-s> - when / searching, show jump tags to pick one",
+  "_mca, _mcs* - Word count all, word count section",
+  "dst - delete surrounding tags",
+  "ysiw\" - you surround inner word with \"",
+  "C-q: telescope -> qf. M-q: results selected w/ tab -> qf."
 }
 
 function M.show()

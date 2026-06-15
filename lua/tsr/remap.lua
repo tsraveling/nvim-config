@@ -57,6 +57,7 @@ vim.keymap.set("n", "<leader>ta", "<cmd>TodoTelescope<cr>")
 vim.keymap.set("n", "<leader>tf", "<cmd>TodoTelescope keywords=FIXME<cr>")
 vim.keymap.set("n", "<leader>tt", "<cmd>TodoTelescope keywords=TODO<cr>")
 vim.keymap.set("n", "<leader>ts", "<cmd>TodoTelescope keywords=STUB<cr>")
+vim.keymap.set("n", "<leader>tc", "<cmd>TodoTelescope keywords=CHECK<cr>")
 
 -- Taskell TODO
 vim.keymap.set("n", "<leader>tk", "<cmd>Taskell ~/notes/_sync/taskell/Main.md<cr>")
@@ -242,18 +243,24 @@ vim.keymap.set('n', '<C-i>', '<C-i>', { noremap = true })
 vim.keymap.set('n', '<Esc>', '<Nop>', { desc = 'Disable escape' })
 
 -- Copy current file path (relative to project root)
-vim.keymap.set('n', '<leader>yf', function()
+local function yank_relpath(with_line)
   local filepath = vim.fn.expand('%:.')
   if filepath == '' then
     vim.notify('No file in current buffer', vim.log.levels.WARN)
     return
   end
+  if with_line then
+    filepath = filepath .. ':' .. vim.api.nvim_win_get_cursor(0)[1]
+  end
   vim.fn.setreg('+', filepath)
   vim.notify('Copied to clipboard: ' .. filepath, vim.log.levels.INFO)
-end, { desc = "Copy file path to clipboard" })
+end
+
+vim.keymap.set('n', '<leader>yf', function() yank_relpath(false) end, { desc = "Copy file path to clipboard" })
+vim.keymap.set('n', '<leader>yF', function() yank_relpath(true) end, { desc = "Copy file path + line to clipboard" })
 
 -- Copy current file path (absolute)
-vim.keymap.set('n', '<leader>yF', function()
+vim.keymap.set('n', '<leader>yp', function()
   local filepath = vim.fn.expand('%:p')
   if filepath == '' then
     vim.notify('No file in current buffer', vim.log.levels.WARN)

@@ -6,6 +6,18 @@ vim.api.nvim_create_autocmd({ 'FileType', 'BufEnter' }, {
   callback = function()
     vim.fn['pencil#init']({ wrap = "soft" })
 
+    -- pencil strips '_' from iskeyword for prose; keep it for skald identifiers
+    if vim.bo.filetype == 'skald' then
+      vim.api.nvim_create_autocmd('BufEnter', {
+        group = 'pencil',
+        buffer = 0,
+        callback = function()
+          vim.opt_local.iskeyword:append('_')
+        end,
+      })
+      vim.opt_local.iskeyword:append('_')
+    end
+
     local yellow = '#fff1ad'
     local borderYellow = '#020202'
 

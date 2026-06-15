@@ -1,7 +1,8 @@
--- Register skald filetype for *.ska files
+-- Register skald filetype for *.ska and *.codex files
 vim.filetype.add({
   extension = {
     ska = 'skald',
+    codex = 'skald',
   }
 })
 

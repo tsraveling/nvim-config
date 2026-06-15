@@ -78,6 +78,13 @@ vim.lsp.config("skald_lsp", {
   cmd = { vim.fn.expand("~/repos/skald/build/skald_lsp") },
   filetypes = { "skald" },
   root_markers = { ".git" },
+  on_attach = function(client, bufnr)
+    vim.notify(
+      string.format("Skald LSP connected successfully (client: %s)", client.name),
+      vim.log.levels.INFO,
+      { title = "LSP" }
+    )
+  end,
 })
 vim.lsp.enable("skald_lsp")
 
