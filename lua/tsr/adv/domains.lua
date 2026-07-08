@@ -72,10 +72,10 @@ local function browse_regions()
 
   table.sort(entries, function(a, b)
     if a.tag == b.tag then
-      if a.filename == b.filename then return a.lnum < b.lnum end
-      return a.filename < b.filename
+      if a.filename == b.filename then return a.lnum > b.lnum end
+      return a.filename > b.filename
     end
-    return a.tag < b.tag
+    return a.tag > b.tag
   end)
 
   local displayer = entry_display.create({
