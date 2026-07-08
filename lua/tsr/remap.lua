@@ -143,6 +143,9 @@ require('tsr.adv._qf')
 -- Writing helpers (word counts)
 require('tsr.adv.writing')
 
+-- Region tags: highlight `@region domain:subject` + BrowseRegions (<leader>jj)
+require('tsr.adv.domains')
+
 -- Switch between header and source files in c++ (only works with .h and .cpp)
 vim.keymap.set('n', '<leader>cf', function()
   local current_file = vim.fn.expand('%')

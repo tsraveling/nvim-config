@@ -1,3 +1,5 @@
+-- @region adv:writing
+
 local function format_num(n)
   local s = tostring(n)
   local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
