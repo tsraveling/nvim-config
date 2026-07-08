@@ -102,6 +102,28 @@ vim.lsp.config('gdscript', {
   end,
 })
 
+-- Godot advertises workspace/*Files filters with `scheme: null`, decoded by
+-- Neovim as vim.NIL (userdata). mini.files' LSP hook does `scheme .. ':'` and
+-- crashes. Normalize vim.NIL schemes to real nil — godot client only.
+vim.api.nvim_create_autocmd("LspAttach", {
+  callback = function(args)
+    local client = vim.lsp.get_client_by_id(args.data.client_id)
+    if not client then return end
+    local file_ops = vim.tbl_get(client.server_capabilities or {}, "workspace", "fileOperations")
+    if type(file_ops) ~= "table" then return end
+    -- Only mutates clients that actually sent `scheme: null` (vim.NIL) — i.e.
+    -- Godot. Every well-behaved server has no vim.NIL scheme, so this is a no-op
+    -- for them and the LSP file-op hook keeps working.
+    for _, op in pairs(file_ops) do
+      if type(op) == "table" and type(op.filters) == "table" then
+        for _, f in ipairs(op.filters) do
+          if f.scheme == vim.NIL then f.scheme = nil end
+        end
+      end
+    end
+  end,
+})
+
 vim.lsp.config('gdshader_lsp', {})
 
 -- Swift LSP configuration
