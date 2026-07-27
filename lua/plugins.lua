@@ -173,7 +173,7 @@ return {
     opts = {
       keywords = {
         STUB = { icon = "築", color = "#FFFF00" },
-        CHECK = { icon = "", color = "#C8A2C8" },
+        CLEANUP = { icon = "", color = "#C8A2C8" },
         SECTION = { icon = "▶", color = "#FFFFFF" },
         MARK = { icon = "▶", color = "#FFFFFF" },
       }, -- SECTION: Test

@@ -4,6 +4,13 @@ vim.api.nvim_create_autocmd({ 'FileType', 'BufEnter' }, {
   group = 'pencil',
   pattern = { 'markdown', 'mkd', 'text', 'skald' },
   callback = function()
+    -- BufEnter matches the pattern against the buffer NAME, not filetype, so a
+    -- mini.files buffer for a folder named "text" would wrongly trip pencil and
+    -- set concealcursor=c (breaking mini.files' concealed path prefix). Gate on ft.
+    local prose = { markdown = true, mkd = true, text = true, skald = true }
+    if not prose[vim.bo.filetype] then
+      return
+    end
     vim.fn['pencil#init']({ wrap = "soft" })
 
     -- pencil strips '_' from iskeyword for prose; keep it for skald identifiers

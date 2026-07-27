@@ -57,7 +57,7 @@ vim.keymap.set("n", "<leader>ta", "<cmd>TodoTelescope<cr>")
 vim.keymap.set("n", "<leader>tf", "<cmd>TodoTelescope keywords=FIXME<cr>")
 vim.keymap.set("n", "<leader>tt", "<cmd>TodoTelescope keywords=TODO<cr>")
 vim.keymap.set("n", "<leader>ts", "<cmd>TodoTelescope keywords=STUB<cr>")
-vim.keymap.set("n", "<leader>tc", "<cmd>TodoTelescope keywords=CHECK<cr>")
+vim.keymap.set("n", "<leader>tc", "<cmd>TodoTelescope keywords=CLEANUP<cr>")
 
 -- Taskell TODO
 vim.keymap.set("n", "<leader>tk", "<cmd>Taskell ~/notes/_sync/taskell/Main.md<cr>")
@@ -145,6 +145,9 @@ require('tsr.adv.writing')
 
 -- Region tags: highlight `@region domain:subject` + BrowseRegions (<leader>jj)
 require('tsr.adv.domains')
+
+-- :GodotB — repoint Godot LSP/DAP to alternate ports (matches gd_b in .zshrc)
+require('tsr.adv.godot_b')
 
 -- Switch between header and source files in c++ (only works with .h and .cpp)
 vim.keymap.set('n', '<leader>cf', function()
