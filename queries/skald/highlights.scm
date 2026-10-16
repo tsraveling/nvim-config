@@ -59,6 +59,9 @@
   method: (identifier) @function)
 ":" @punctuation.delimiter
 
+; Logic prefix
+"~" @operator
+
 ; Mutations
 (mutation_op
   variable: (variable_name) @attribute
@@ -84,6 +87,7 @@
 
 ; Operators
 "=" @operator
+"==" @operator
 "!=" @operator
 ">" @operator
 "<" @operator

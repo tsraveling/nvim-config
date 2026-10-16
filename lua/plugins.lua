@@ -71,6 +71,22 @@ return {
       backends_by_filetype = {
         sql = { 'lsp' },
       },
+      float = {
+        relative = 'editor',
+        max_height = 0.8,
+        min_height = 10,
+        override = function(conf, _)
+          -- resize pass omits height; reuse last known
+          local h = conf.height or vim.g.aerial_float_height or 10
+          vim.g.aerial_float_height = h
+          conf.height = h
+          conf.width = 40
+          conf.col = math.floor((vim.o.columns - conf.width) / 2)
+          conf.row = math.floor((vim.o.lines - h) / 2)
+          conf.border = 'rounded'
+          return conf
+        end,
+      },
     },
     -- Optional dependencies
     dependencies = {
@@ -173,6 +189,7 @@ return {
     opts = {
       keywords = {
         STUB = { icon = "築", color = "#FFFF00" },
+        OPP = { icon = "◆", color = "#50FA7B" },
         CLEANUP = { icon = "", color = "#C8A2C8" },
         SECTION = { icon = "▶", color = "#FFFFFF" },
         MARK = { icon = "▶", color = "#FFFFFF" },

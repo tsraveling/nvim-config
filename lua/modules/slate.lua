@@ -16,31 +16,66 @@ local function create_float_config()
   }
 end
 
+-- Pattern to match markdown checkbox
+local checkbox_pattern = "^(%s*[-*+]%s*%[)[%s*xX]?(])"
+
+local function is_checkbox(line)
+  local prefix, suffix = line:match(checkbox_pattern)
+  return prefix ~= nil and suffix ~= nil
+end
+
+local function is_checked(line)
+  return line:match("^%s*[-*+]%s*%[[xX]%]") ~= nil
+end
+
+-- Returns line with its checkbox set to `checked`, or unchanged if not a checkbox
+local function set_checkbox(line, checked)
+  if not is_checkbox(line) then
+    return line
+  end
+  if checked then
+    return (line:gsub("%[%s*%]", "[x]", 1))
+  end
+  return (line:gsub("%[[xX]%]", "[ ]", 1))
+end
+
 -- Function to toggle markdown checkbox state
 local function toggle_checkbox()
-  -- Get current line number and content
   local line = vim.api.nvim_get_current_line()
-
-  -- Pattern to match markdown checkbox
-  local checkbox_pattern = "^(%s*[-*+]%s*%[)[%s*xX]?(])"
-
-  -- Check if line contains a checkbox
-  local prefix, suffix = line:match(checkbox_pattern)
-  if prefix and suffix then
-    -- If checkbox exists, toggle its state
-    local is_checked = line:match("%[[xX]%]")
-    local new_line
-    if is_checked then
-      -- Replace [x] or [X] with [ ]
-      new_line = line:gsub("%[[xX]%]", "[ ]")
-    else
-      -- Replace [ ] with [x]
-      new_line = line:gsub("%[%s*%]", "[x]")
-    end
-
-    -- Update the line
-    vim.api.nvim_set_current_line(new_line)
+  if is_checkbox(line) then
+    vim.api.nvim_set_current_line(set_checkbox(line, not is_checked(line)))
   end
+end
+
+-- Toggles every checkbox in the visual selection together: check all unless
+-- they are already all checked, in which case uncheck all.
+local function toggle_checkbox_range()
+  local start_line = math.min(vim.fn.line('v'), vim.fn.line('.'))
+  local end_line = math.max(vim.fn.line('v'), vim.fn.line('.'))
+
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<Esc>', true, false, true), 'n', false)
+
+  local lines = vim.api.nvim_buf_get_lines(0, start_line - 1, end_line, false)
+
+  local found, all_checked = false, true
+  for _, line in ipairs(lines) do
+    if is_checkbox(line) then
+      found = true
+      if not is_checked(line) then
+        all_checked = false
+      end
+    end
+  end
+  if not found then
+    return
+  end
+
+  local target = not all_checked
+  for i, line in ipairs(lines) do
+    lines[i] = set_checkbox(line, target)
+  end
+
+  vim.api.nvim_buf_set_lines(0, start_line - 1, end_line, false, lines)
 end
 
 local function find_project_todo()
@@ -83,37 +118,50 @@ local function open_todo_window(todo_path)
     desc = "Toggle markdown checkbox",
     buffer = true
   })
+
+  vim.keymap.set('x', '<CR>', toggle_checkbox_range, {
+    desc = "Toggle markdown checkboxes in selection",
+    buffer = true
+  })
+end
+
+-- Opens path in the float, prompting to create it with `template` if missing
+local function open_or_create(path, template)
+  if vim.fn.filereadable(path) == 1 then
+    open_todo_window(path)
+    return
+  end
+
+  vim.ui.select({ 'Yes', 'No' }, {
+    prompt = 'Create new file at ' .. path .. '?',
+  }, function(choice)
+    if choice ~= 'Yes' then
+      return
+    end
+
+    vim.fn.mkdir(vim.fn.fnamemodify(path, ':h'), 'p')
+
+    local file = io.open(path, 'w')
+    if file then
+      file:write(template)
+      file:close()
+      open_todo_window(path)
+    end
+  end)
 end
 
 function M.setup()
   vim.keymap.set('n', '<leader>td', function()
-    local todo_path = find_project_todo()
+    open_or_create(find_project_todo(), '# Project TODO\n\n')
+  end, { desc = "Open project TODO.md" })
 
-    -- If file doesn't exist, show confirmation
-    if vim.fn.filereadable(todo_path) == 0 then
-      vim.ui.select({ 'Yes', 'No' }, {
-        prompt = 'Create new TODO.md at ' .. todo_path .. '?',
-      }, function(choice)
-        if choice == 'Yes' then
-          -- Create directory if needed
-          local dir = vim.fn.fnamemodify(todo_path, ':h')
-          vim.fn.mkdir(dir, 'p')
+  vim.keymap.set('n', '<leader>tw', function()
+    open_or_create(vim.fn.expand('~/notes/DECK.md'), '# Admin\n\n')
+  end, { desc = "Open global DECK.md" })
 
-          -- Create empty file
-          local file = io.open(todo_path, 'w')
-          if file then
-            file:write('# Project TODO\n\n')
-            file:close()
-            -- Continue with opening the file
-            open_todo_window(todo_path)
-          end
-        end
-      end)
-    else
-      -- File exists, open it directly
-      open_todo_window(todo_path)
-    end
-  end)
+  vim.keymap.set('n', '<leader>tD', function()
+    open_or_create(vim.fn.expand('~/notes/TODAY.md'))
+  end, { desc = "Open global TODAY.md" })
 
   -- Create autocommand for ALL markdown files, not just the TODO buffer
   vim.api.nvim_create_autocmd("FileType", {
@@ -121,6 +169,10 @@ function M.setup()
     callback = function()
       vim.keymap.set('n', '<CR>', toggle_checkbox, {
         desc = "Toggle markdown checkbox",
+        buffer = true
+      })
+      vim.keymap.set('x', '<CR>', toggle_checkbox_range, {
+        desc = "Toggle markdown checkboxes in selection",
         buffer = true
       })
     end,

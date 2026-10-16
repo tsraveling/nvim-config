@@ -100,7 +100,7 @@ vim.keymap.set("n", "<leader>lw", function()
 end)
 
 -- typewriter mode
-vim.keymap.set('n', '<leader>tw', function()
+vim.keymap.set('n', '<leader>tW', function()
   vim.o.scrolloff = 9999 - vim.o.scrolloff
 end, { noremap = true, silent = true })
 
@@ -148,6 +148,9 @@ require('tsr.adv.domains')
 
 -- :GodotB — repoint Godot LSP/DAP to alternate ports (matches gd_b in .zshrc)
 require('tsr.adv.godot_b')
+
+-- :MdRenumberList, :MdRenumberHeadings, § links (<leader>lR/li/lu, i_<C-l>, <leader>cd)
+require('tsr.adv.mdtools')
 
 -- Switch between header and source files in c++ (only works with .h and .cpp)
 vim.keymap.set('n', '<leader>cf', function()

@@ -5,6 +5,7 @@ local function run_it(do_log)
   local is_ninja = vim.fn.filereadable('build/build.ninja') == 1 or vim.fn.filereadable('build.ninja') == 1
   local is_godot = vim.fn.filereadable('project.godot') == 1
   local is_sh = vim.bo.filetype == 'sh' or vim.bo.filetype == 'zsh'
+  local is_html = vim.bo.filetype == 'html'
   local is_treesitter = vim.fn.filereadable('tree-sitter.json') == 1
   local is_go = vim.fn.filereadable('go.mod') == 1
   local is_go_server = is_go and vim.fn.filereadable('cmd/main.go') == 1
@@ -33,7 +34,14 @@ local function run_it(do_log)
     vim.cmd('startinsert')
   end
 
-  if is_sh then
+  if is_html then
+    local current_file = vim.fn.expand('%:p')
+    if current_file == "" then
+      vim.notify("Buffer has no file on disk.", vim.log.levels.WARN)
+      return
+    end
+    vim.ui.open(current_file)
+  elseif is_sh then
     local current_file = vim.fn.expand('%:p') -- Get full path of current buffer
     local is_executable = vim.fn.executable(current_file) == 1
 
