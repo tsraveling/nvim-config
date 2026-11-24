@@ -478,6 +478,7 @@ vim.api.nvim_create_autocmd("FileType", {
       vim.keymap.set(mode, lhs, fn, { buffer = ev.buf, desc = desc })
     end
     map("n", "<leader>lR", renumber_headings, "Renumber headings")
+    map("n", "<leader>ln", renumber_list, "Renumber ordered list")
     map("n", "<leader>li", function() insert_link(false) end, "Insert § link")
     map("n", "<leader>lu", function()
       if not update_link(false) then vim.notify("No § link under cursor.", vim.log.levels.WARN) end
@@ -501,3 +502,30 @@ vim.api.nvim_create_autocmd("LspAttach", {
     end)
   end,
 })
+
+-- obsidian-style link to the heading above the cursor, e.g. [[SomeFile#2.5 Title]]
+local function yank_section_link()
+  if vim.bo.filetype ~= "markdown" then
+    vim.notify("not a markdown file.", vim.log.levels.WARN)
+    return
+  end
+  local name = vim.fn.expand("%:t:r")
+  if name == "" then
+    vim.notify("No file in current buffer", vim.log.levels.WARN)
+    return
+  end
+
+  local row = vim.api.nvim_win_get_cursor(0)[1]
+  local doc = scan(vim.api.nvim_buf_get_lines(0, 0, -1, false))
+  local heading
+  for _, h in ipairs(doc.headings) do
+    if h.lnum > row then break end
+    heading = h
+  end
+
+  local link = "[[" .. name .. (heading and ("#" .. heading.text) or "") .. "]]"
+  vim.fn.setreg("+", link)
+  vim.notify("yanked " .. link)
+end
+
+return { yank_section_link = yank_section_link }

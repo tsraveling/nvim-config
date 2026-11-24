@@ -1,3 +1,4 @@
+require("tsr.browser")
 require("tsr.remap")
 require("tsr.notes")
 require("tsr.set")

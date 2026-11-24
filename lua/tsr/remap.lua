@@ -65,9 +65,7 @@ vim.keymap.set("n", "<leader>tl", "<cmd>Taskell " .. vim.fn.getcwd() .. "/KANBAN
 
 
 vim.keymap.set("n", "<leader>cj", function()
-  local filetype = vim.bo.filetype
-  local search_term = (filetype == "swift") and "mark: " or "section: "
-  quick_search(search_term)
+  quick_search("section: ")
 end)
 vim.keymap.set("n", "<leader>cJ", "<cmd>TodoTelescope keywords=SECTION<cr>")
 
@@ -149,8 +147,8 @@ require('tsr.adv.domains')
 -- :GodotB — repoint Godot LSP/DAP to alternate ports (matches gd_b in .zshrc)
 require('tsr.adv.godot_b')
 
--- :MdRenumberList, :MdRenumberHeadings, § links (<leader>lR/li/lu, i_<C-l>, <leader>cd)
-require('tsr.adv.mdtools')
+-- :MdRenumberList, :MdRenumberHeadings, § links (<leader>ln/lR/li/lu, i_<C-l>, <leader>cd)
+local mdtools = require('tsr.adv.mdtools')
 
 -- Switch between header and source files in c++ (only works with .h and .cpp)
 vim.keymap.set('n', '<leader>cf', function()
@@ -267,6 +265,7 @@ end
 
 vim.keymap.set('n', '<leader>yf', function() yank_relpath(false) end, { desc = "Copy file path to clipboard" })
 vim.keymap.set('n', '<leader>yF', function() yank_relpath(true) end, { desc = "Copy file path + line to clipboard" })
+vim.keymap.set('n', '<leader>yl', mdtools.yank_section_link, { desc = "Copy obsidian link to section" })
 
 -- Copy current file path (absolute)
 vim.keymap.set('n', '<leader>yp', function()

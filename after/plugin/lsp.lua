@@ -22,14 +22,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
--- Xcodebuild plugin keybindings
-vim.keymap.set('n', '<leader>xb', '<cmd>XcodebuildBuild<cr>', opts)
-vim.keymap.set('n', '<leader>xi', '<cmd>XcodebuildSetup<cr>', opts)
-vim.keymap.set('n', '<leader>xr', '<cmd>XcodebuildBuildRun<cr>', opts)
-vim.keymap.set('n', '<leader>xt', '<cmd>XcodebuildTest<cr>', opts)
-vim.keymap.set('n', '<leader>xd', '<cmd>XcodebuildSelectDevice<cr>', opts)
-vim.keymap.set('n', '<leader>xs', '<cmd>XcodebuildSelectScheme<cr>', opts)
-vim.keymap.set('n', '<leader>xl', '<cmd>XcodebuildToggleLogs<cr>', opts)
 vim.keymap.set('n', '<leader>xc', '<cmd>lua vim.diagnostic.reset()<cr>')
 
 require("mason").setup()
@@ -124,15 +116,14 @@ vim.api.nvim_create_autocmd("LspAttach", {
   end,
 })
 
-vim.lsp.config('gdshader_lsp', {})
-
--- Swift LSP configuration
-vim.lsp.config('sourcekit', {
-  cmd = { 'xcrun', 'sourcekit-lsp' },
-  filetypes = { 'swift', 'objective-c', 'objective-cpp' },
+-- Godot shader LSP (armsnyder/gdshader-language-server, stdio).
+-- Enabled per-buffer in after/ftplugin/gdshader.lua when the binary exists.
+vim.lsp.config('gdshader', {
+  cmd = { 'gdshader-language-server' },
+  filetypes = { 'gdshader' },
+  root_markers = { 'project.godot', '.git' },
   capabilities = capabilities,
 })
-vim.lsp.enable('sourcekit')
 
 local cmp = require('cmp')
 

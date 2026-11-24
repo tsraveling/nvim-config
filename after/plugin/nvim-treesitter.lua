@@ -21,3 +21,10 @@ vim.api.nvim_create_autocmd('User', {
     }
   end,
 })
+
+-- .gdshaderinc has no built-in filetype; treat it as gdshader
+vim.filetype.add({
+  extension = {
+    gdshaderinc = 'gdshader',
+  }
+})

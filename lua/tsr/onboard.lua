@@ -10,6 +10,10 @@ local lines = {
   "_mca, _mcs* - Word count all, word count section",
   "dst - delete surrounding tags",
   "ysiw\" - you surround inner word with \"",
+  "md: _ln - renumber ordered list under cursor",
+  "md: _lR - renumber headings, § links, TOC",
+  "md: _li / i_<C-l> - insert § link. _lu - update link under cursor. _cd - go to § section",
+  "_yl - copy obsidian [[File#Section]] link to clipboard",
   "C-q: telescope -> qf. M-q: results selected w/ tab -> qf."
 }
 

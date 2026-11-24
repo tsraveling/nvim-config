@@ -50,6 +50,25 @@ return {
       --  },
     },
   },
+  {
+    'HakonHarnes/img-clip.nvim',
+    event = 'VeryLazy',
+    opts = {
+      default = {
+        dir_path = 'assets',
+        relative_to_current_file = true,
+        prompt_for_file_name = false,
+        file_name = '%Y-%m-%d-%H-%M-%S',
+      },
+    },
+    keys = {
+      {
+        '<leader>ip',
+        function() require('tsr.adv.imgpaste').paste() end,
+        desc = 'Paste image from clipboard',
+      },
+    },
+  },
   { 'romariorobby/taskell.nvim' },
   {
     "OmniSharp/omnisharp-vim",
@@ -258,8 +277,13 @@ return {
       -- Enable treesitter highlighting and indentation via FileType autocmd (new main branch API)
       vim.api.nvim_create_autocmd("FileType", {
         callback = function()
-          pcall(vim.treesitter.start)
-          vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          if not pcall(vim.treesitter.start) then return end
+          -- Only claim indentexpr where the parser ships an indents query.
+          -- Without one, indentexpr() returns 0 and flattens every new line.
+          local lang = vim.treesitter.language.get_lang(vim.bo.filetype)
+          if lang and vim.treesitter.query.get(lang, "indents") then
+            vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
         end,
       })
 
@@ -267,7 +291,7 @@ return {
       local wanted = {
         "c", "lua", "cpp", "cmake", "typescript", "vim", "vimdoc",
         "query", "elixir", "heex", "javascript", "html", "proto", "markdown",
-        "swift", "go", "rust", "sql", "gdscript", "json"
+        "go", "rust", "sql", "gdscript", "gdshader", "json"
       }
       require("nvim-treesitter").install(wanted)
     end,
@@ -279,6 +303,15 @@ return {
     ---@type snacks.Config
     opts = {
       bigfile = { enabled = true },
+      image = {
+        enabled = true,
+        doc = {
+          inline = true,
+          float = true,
+          max_width = 60,
+          max_height = 30,
+        },
+      },
       dim = { enabled = true },
       indent = { enabled = true },
       input = { enabled = true },
