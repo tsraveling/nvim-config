@@ -1,5 +1,41 @@
+-- Systemist: compile posts, then open this text on the local dev server
+local function run_systemist(file, text_root)
+  local slug = file:sub(#text_root + 1):gsub('%.md$', '')
+
+  if slug:match('^_') or slug:match('/_') then
+    vim.notify('Unpublished (_ folder): ' .. slug, vim.log.levels.WARN)
+    return
+  end
+  if slug:match('README$') then
+    vim.notify('README.md is not published.', vim.log.levels.WARN)
+    return
+  end
+
+  local root = text_root:gsub('/text/$', '')
+  local build = vim.system({ 'bash', 'compile.sh' }, { cwd = root, text = true }):wait()
+  if build.code ~= 0 then
+    vim.notify('compile.sh failed:\n' .. (build.stderr or '') .. (build.stdout or ''), vim.log.levels.ERROR)
+    return
+  end
+
+  -- exit 0 means something answered; connection refused is 7
+  local probe = vim.system({ 'curl', '-s', '-o', '/dev/null', '--max-time', '2', 'http://localhost:3000' }):wait()
+  if probe.code ~= 0 then
+    vim.notify('Compiled, but localhost:3000 is not up.', vim.log.levels.WARN)
+    return
+  end
+
+  vim.ui.open('http://localhost:3000/' .. slug)
+end
+
 -- The runner method
 local function run_it(do_log)
+  local file = vim.fn.expand('%:p')
+  local text_root = vim.fn.resolve(vim.fn.expand('~/repos/systemist')) .. '/text/'
+  if file:sub(1, #text_root) == text_root and file:match('%.md$') then
+    return run_systemist(file, text_root)
+  end
+
   local is_scons = vim.fn.filereadable('SConstruct') == 1
   local is_cmake = vim.fn.filereadable('CMakeLists.txt') == 1
   local is_ninja = vim.fn.filereadable('build/build.ninja') == 1 or vim.fn.filereadable('build.ninja') == 1

@@ -46,9 +46,8 @@ vim.api.nvim_create_user_command("MdRenumberList", renumber_list, { desc = "Renu
 
 -- SECTION: numbered headings, § links, TOC
 
-local REF = "%[§([%d%.]+)%]%(#[^%)]*%)"
--- also matches TOC entries: [§2.5 Title](#slug)
-local REF_LOOSE = "%[§([%d%.]+)[^%]]*%]%(#[^%)]*%)"
+-- [§2.5](#slug) and [§2.5 Any Label](#slug); captures number, label tail, slug
+local REF = "%[§([%d%.]+)([^%]]*)%]%(#([^%)]*)%)"
 local NONUM = "<!%-%-%s*nonum%s*%-%->"
 local NOTOC = "<!%-%-%s*notoc%s*%-%->"
 local TOC_OPEN = "^%s*<!%-%-%s*toc(.-)%-%->%s*$"
@@ -152,8 +151,13 @@ local function numbered(h)
   return not h.is_title and not h.nonum
 end
 
-local function make_link(num, slug)
-  return "[§" .. num .. "](#" .. slug .. ")"
+-- rebuild a link, keeping whatever label text follows the number
+local function relink(num, tail, slug)
+  return "[§" .. num .. (tail or "") .. "](#" .. slug .. ")"
+end
+
+local function make_link(num, slug, title)
+  return relink(num, title and title ~= "" and " " .. title or "", slug)
 end
 
 -- floating report; any key closes
@@ -227,6 +231,15 @@ local function renumber_headings()
     end
   end
 
+  -- slugs as they stood before the rewrite, to match links by target
+  local by_old_slug = {}
+  local old_texts = {}
+  for i, h in ipairs(doc.headings) do old_texts[i] = h.text end
+  for i, slug in ipairs(assign_slugs(old_texts)) do
+    local h = doc.headings[i]
+    if numbered(h) and not by_old_slug[slug] then by_old_slug[slug] = h end
+  end
+
   local texts = {}
   for i, h in ipairs(doc.headings) do
     texts[i] = h.new and (h.title ~= "" and h.new .. " " .. h.title or h.new) or h.text
@@ -246,14 +259,25 @@ local function renumber_headings()
   end
 
   local function rewrite_refs(line, lnum)
-    return (line:gsub(REF, function(n)
-      local h = map[n]
+    return (line:gsub(REF, function(n, tail, slug)
+      local key = n:gsub("%.$", "")
+      local h, by_slug = map[key], false
+      if not h then
+        h = by_old_slug[slug]
+        by_slug = h ~= nil
+      end
       if not h then
         table.insert(dangling, { lnum = lnum, num = n })
         return nil
       end
-      if h.new ~= n then table.insert(refs, ("L%d  §%s → §%s"):format(lnum, n, h.new)) end
-      return make_link(h.new, h.slug)
+      if by_slug then
+        table.insert(refs, ("L%d  §%s → §%s  (matched by slug)"):format(lnum, n, h.new))
+      elseif h.new ~= key then
+        table.insert(refs, ("L%d  §%s → §%s"):format(lnum, n, h.new))
+      elseif slug ~= h.slug then
+        table.insert(refs, ("L%d  §%s  slug → %s"):format(lnum, n, h.slug))
+      end
+      return relink(h.new, tail, h.slug)
     end))
   end
 
@@ -396,13 +420,13 @@ local function pick_heading(on_pick)
   }):find()
 end
 
--- start, end (1-based, inclusive), number of § link covering 0-based col
-local function ref_at(line, col, pattern)
+-- start, end (1-based, inclusive), number, label tail and slug of the § link covering 0-based col
+local function ref_at(line, col)
   local init = 1
   while true do
-    local s, e, n = line:find(pattern or REF, init)
+    local s, e, num, tail, slug = line:find(REF, init)
     if not s then return nil end
-    if col + 1 >= s and col + 1 <= e then return s, e, n end
+    if col + 1 >= s and col + 1 <= e then return s, e, num, tail, slug end
     init = e + 1
   end
 end
@@ -425,11 +449,11 @@ local function place_cursor(win, row, end_col, insert)
   end
 end
 
-local function insert_link(from_insert)
+local function insert_link(from_insert, labeled)
   local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
   local row, col = unpack(vim.api.nvim_win_get_cursor(win))
   pick_heading(function(e)
-    local link = make_link(e.num, e.slug)
+    local link = make_link(e.num, e.slug, labeled and e.title or nil)
     local line = vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1]
     local at = from_insert and col or math.min(col + 1, #line)
     vim.api.nvim_buf_set_text(buf, row - 1, at, row - 1, at, { link })
@@ -441,10 +465,10 @@ end
 local function update_link(from_insert)
   local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
   local row, col = unpack(vim.api.nvim_win_get_cursor(win))
-  local s, e = ref_at(vim.api.nvim_get_current_line(), col)
+  local s, e, _, tail = ref_at(vim.api.nvim_get_current_line(), col)
   if not s then return false end
   pick_heading(function(h)
-    local link = make_link(h.num, h.slug)
+    local link = relink(h.num, tail, h.slug)
     vim.api.nvim_buf_set_text(buf, row - 1, s - 1, row - 1, e, { link })
     place_cursor(win, row, s - 1 + #link, from_insert)
   end)
@@ -453,7 +477,7 @@ end
 
 local function goto_ref()
   local col = vim.api.nvim_win_get_cursor(0)[2]
-  local s, _, n = ref_at(vim.api.nvim_get_current_line(), col, REF_LOOSE)
+  local s, _, n = ref_at(vim.api.nvim_get_current_line(), col)
   if not s then
     vim.cmd("Telescope lsp_definitions")
     return
@@ -479,12 +503,13 @@ vim.api.nvim_create_autocmd("FileType", {
     end
     map("n", "<leader>lR", renumber_headings, "Renumber headings")
     map("n", "<leader>ln", renumber_list, "Renumber ordered list")
-    map("n", "<leader>li", function() insert_link(false) end, "Insert § link")
+    map("n", "<leader>li", function() insert_link(false, true) end, "Insert labeled § link")
+    map("n", "<leader>lI", function() insert_link(false, false) end, "Insert bare § link")
     map("n", "<leader>lu", function()
       if not update_link(false) then vim.notify("No § link under cursor.", vim.log.levels.WARN) end
     end, "Update § link")
-    map("i", "<C-l>", function()
-      if not update_link(true) then insert_link(true) end
+    map("i", "<C-g>", function()
+      if not update_link(true) then insert_link(true, true) end
     end, "Insert / update § link")
     map("n", "<leader>cd", goto_ref, "Go to § section")
   end,
@@ -528,4 +553,93 @@ local function yank_section_link()
   vim.notify("yanked " .. link)
 end
 
-return { yank_section_link = yank_section_link }
+-- Body of the fenced code block under the cursor, or nil. Treesitter where a
+-- markdown parser is attached (handles info strings and blockquote nesting),
+-- fence scanning otherwise.
+local function code_block_body(row)
+  local ok, node = pcall(vim.treesitter.get_node, { pos = { row - 1, 0 } })
+  if ok and node then
+    while node and node:type() ~= "fenced_code_block" do
+      node = node:parent()
+    end
+    if node then
+      for child in node:iter_children() do
+        if child:type() == "code_fence_content" then
+          local text = vim.treesitter.get_node_text(child, 0)
+          local body = vim.split(text, "\n")
+          while #body > 0 and body[#body] == "" do
+            table.remove(body)
+          end
+          return body
+        end
+      end
+      return {}
+    end
+  end
+
+  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+  local open, found = nil, nil
+  for i, line in ipairs(lines) do
+    local fence = line:match("^%s*([`~][`~][`~]+)")
+    if fence then
+      if open == nil then
+        open = { char = fence:sub(1, 1), len = #fence, lnum = i }
+      elseif fence:sub(1, 1) == open.char and #fence >= open.len then
+        if row >= open.lnum and row <= i then
+          found = { open.lnum, i }
+          break
+        end
+        open = nil
+      end
+    end
+  end
+  -- unterminated block runs to end of buffer
+  if not found and open and row >= open.lnum then
+    found = { open.lnum, #lines + 1 }
+  end
+  if not found then return nil end
+
+  return vim.api.nvim_buf_get_lines(0, found[1], found[2] - 1, false)
+end
+
+-- Removes the shared leading whitespace, so a block nested in a list item
+-- yanks as valid code
+local function strip_common_indent(body)
+  local least
+  for _, line in ipairs(body) do
+    if line:match("%S") then
+      local n = #line:match("^%s*")
+      if least == nil or n < least then least = n end
+    end
+  end
+  if not least or least == 0 then return body end
+
+  local out = {}
+  for i, line in ipairs(body) do
+    out[i] = line:sub(least + 1)
+  end
+  return out
+end
+
+local function yank_code_block(reg)
+  local row = vim.api.nvim_win_get_cursor(0)[1]
+  local body = code_block_body(row)
+
+  if not body then
+    vim.notify("Not in Markdown code block", vim.log.levels.WARN)
+    return
+  end
+  if #body == 0 then
+    vim.notify("Code block is empty", vim.log.levels.WARN)
+    return
+  end
+
+  body = strip_common_indent(body)
+  vim.fn.setreg(reg, body, "l")
+  vim.notify(#body .. " lines yanked" .. (reg == "+" and " to clipboard" or ""))
+end
+
+return {
+  yank_section_link = yank_section_link,
+  yank_code_block = yank_code_block,
+}

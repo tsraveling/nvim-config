@@ -38,7 +38,17 @@ vim.keymap.set("n", "<leader>pS", function()
 end)
 vim.keymap.set("n", "<leader>ss", function()
   vim.ui.input({ prompt = "Grep >" }, function(search)
-    builtin.grep_string({ search = search, additional_args = { "--smart-case" } });
+    builtin.grep_string({
+      search = search,
+      -- godot scene/resource files are noise here; <leader>sa still sees them
+      additional_args = {
+        "--smart-case",
+        "--glob=!*.tres",
+        "--glob=!*.tscn",
+        "--glob=!*.import",
+        "--glob=!*.uid",
+      },
+    });
   end)
 end)
 vim.keymap.set("n", "<leader>si", function()

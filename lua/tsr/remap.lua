@@ -64,10 +64,9 @@ vim.keymap.set("n", "<leader>tk", "<cmd>Taskell ~/notes/_sync/taskell/Main.md<cr
 vim.keymap.set("n", "<leader>tl", "<cmd>Taskell " .. vim.fn.getcwd() .. "/KANBAN.md<cr>")
 
 
-vim.keymap.set("n", "<leader>cj", function()
+vim.keymap.set("n", "<leader>cJ", function()
   quick_search("section: ")
 end)
-vim.keymap.set("n", "<leader>cJ", "<cmd>TodoTelescope keywords=SECTION<cr>")
 
 -- fuzzy finder
 vim.keymap.set("n", "<leader>f", function()
@@ -144,10 +143,13 @@ require('tsr.adv.writing')
 -- Region tags: highlight `@region domain:subject` + BrowseRegions (<leader>jj)
 require('tsr.adv.domains')
 
+-- Section markers: :BrowseSections float for `SECTION:` comments (<leader>cJ)
+require('tsr.adv.sections')
+
 -- :GodotB — repoint Godot LSP/DAP to alternate ports (matches gd_b in .zshrc)
 require('tsr.adv.godot_b')
 
--- :MdRenumberList, :MdRenumberHeadings, § links (<leader>ln/lR/li/lu, i_<C-l>, <leader>cd)
+-- :MdRenumberList, :MdRenumberHeadings, § links (<leader>ln/lR/li/lI/lu, i_<C-g>, <leader>cd)
 local mdtools = require('tsr.adv.mdtools')
 
 -- Switch between header and source files in c++ (only works with .h and .cpp)
@@ -266,6 +268,10 @@ end
 vim.keymap.set('n', '<leader>yf', function() yank_relpath(false) end, { desc = "Copy file path to clipboard" })
 vim.keymap.set('n', '<leader>yF', function() yank_relpath(true) end, { desc = "Copy file path + line to clipboard" })
 vim.keymap.set('n', '<leader>yl', mdtools.yank_section_link, { desc = "Copy obsidian link to section" })
+vim.keymap.set('n', '<leader>yc', function() mdtools.yank_code_block('"') end,
+  { desc = "Yank code block under cursor" })
+vim.keymap.set('n', '<leader>yC', function() mdtools.yank_code_block('+') end,
+  { desc = "Yank code block under cursor to clipboard" })
 
 -- Copy current file path (absolute)
 vim.keymap.set('n', '<leader>yp', function()

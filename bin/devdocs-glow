@@ -1,0 +1,16 @@
+#!/bin/sh
+# Renders nvim-devdocs markdown from stdin. $1 is the render width.
+#
+# Link targets are stripped first: the plugin has no link-following, so the URLs
+# are dead weight and Godot's class docs are dense with them. perl, not sed:
+# BSD sed has no \x escapes and rejects these docs' UTF-8.
+#
+# CLICOLOR_FORCE makes glow emit color at all — termenv drops to a no-color
+# profile when stdout is a pipe, which is why output was otherwise all-white.
+# It promotes termenv to the 16-colour ANSI profile, so the style uses indices
+# 0-15; nvim maps those to g:terminal_color_*, i.e. the active colorscheme.
+width="${1:-80}"
+dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
+perl -CSD -pe 's/\[([^\[\]]*)\]\([^()]*\)/$1/g; s/\s*\x{1F517}\s*/ /g' \
+  | CLICOLOR_FORCE=1 glow - -s "$dir/devdocs-style.json" -w "$width"
